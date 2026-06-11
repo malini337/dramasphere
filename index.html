@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DramaSphere — K/C Drama Reviews</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<canvas id="sakura-canvas"></canvas>
+
+<!-- Auth Modal -->
+<div id="modal-overlay" class="modal-overlay hidden">
+  <div id="login-modal" class="modal">
+    <div class="modal-logo">🌸 DramaSphere</div>
+    <p class="modal-subtitle">Your home for K/C Drama reviews</p>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input id="login-email" class="form-input" type="email" placeholder="you@example.com">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input id="login-password" class="form-input" type="password" placeholder="••••••••"
+        onkeydown="if(event.key==='Enter') handleLogin(event)">
+    </div>
+    <div id="login-error" style="color:#f87171;font-size:0.83rem;min-height:18px;margin-bottom:8px"></div>
+    <button class="btn btn-primary btn-lg" style="width:100%;justify-content:center" onclick="handleLogin(event)">Sign In</button>
+    <div class="form-switch">No account? <a onclick="showModal('register')">Join DramaSphere</a></div>
+    <div style="text-align:center;margin-top:14px">
+      <button class="btn btn-ghost btn-sm" onclick="enableDemoMode()">🎭 Try Demo</button>
+    </div>
+  </div>
+
+  <div id="register-modal" class="modal hidden">
+    <div class="modal-logo">🌸 DramaSphere</div>
+    <p class="modal-subtitle">Join the drama community</p>
+    <div class="form-group">
+      <label class="form-label">Full Name</label>
+      <input id="reg-name" class="form-input" type="text" placeholder="Your name">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Username</label>
+      <input id="reg-username" class="form-input" type="text" placeholder="dramafan">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input id="reg-email" class="form-input" type="email" placeholder="you@example.com">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input id="reg-password" class="form-input" type="password" placeholder="••••••••"
+        onkeydown="if(event.key==='Enter') handleRegister(event)">
+    </div>
+    <div id="reg-error" style="color:#f87171;font-size:0.83rem;min-height:18px;margin-bottom:8px"></div>
+    <button class="btn btn-primary btn-lg" style="width:100%;justify-content:center" onclick="handleRegister(event)">Create Account</button>
+    <div class="form-switch">Already a member? <a onclick="showModal('login')">Sign in</a></div>
+  </div>
+</div>
+
+<!-- Report Modal -->
+<div id="report-modal-overlay" class="modal-overlay hidden">
+  <div class="modal" style="max-width:380px">
+    <h3 style="font-family:'Syne',sans-serif;margin-bottom:16px">🚩 Report User</h3>
+    <input type="hidden" id="report-target-id">
+    <div class="form-group">
+      <label class="form-label">Reason</label>
+      <select id="report-reason" class="form-input">
+        <option>Spam or fake reviews</option>
+        <option>Harassment or bullying</option>
+        <option>Inappropriate content</option>
+        <option>Impersonation</option>
+        <option>Other</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Details (optional)</label>
+      <textarea id="report-details" class="form-input" rows="3" placeholder="Additional details..."></textarea>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn btn-outline" style="flex:1" onclick="closeReportModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="submitReport()">Submit</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="edit-modal-overlay" class="modal-overlay hidden">
+  <div class="modal" style="max-width:520px">
+    <h3 style="font-family:'Syne',sans-serif;margin-bottom:16px">✏️ Edit Review</h3>
+    <input type="hidden" id="edit-post-id">
+    <div class="form-group">
+      <label class="form-label">Review Content</label>
+      <textarea id="edit-content" class="form-input" rows="5"></textarea>
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px">
+      <button class="btn btn-outline" style="flex:1" onclick="closeEditModal()">Cancel</button>
+      <button class="btn btn-primary" style="flex:1" onclick="saveEdit()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- App Shell -->
+<div class="app-container" id="app-shell" style="display:none">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <a class="logo" href="#" onclick="navigateTo('feed');return false;">
+      <span class="logo-icon">🌸</span>
+      <span>DramaSphere</span>
+    </a>
+    <button id="nav-feed" class="nav-item active" onclick="navigateTo('feed')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Home</span>
+    </button>
+    <button id="nav-explore" class="nav-item" onclick="navigateTo('explore')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>Explore</span>
+    </button>
+    <button id="nav-trending" class="nav-item" onclick="navigateTo('trending')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      <span>Trending</span>
+    </button>
+    <button id="nav-notifications" class="nav-item" onclick="navigateTo('notifications')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      <span>Notifications</span>
+      <span class="badge ml-auto" id="notif-badge" style="display:none">0</span>
+    </button>
+    <button id="nav-profile" class="nav-item" onclick="openMyProfile()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <span>Profile</span>
+    </button>
+    <div id="admin-nav-section" style="display:none">
+      <div class="nav-divider"></div>
+      <button id="nav-admin" class="nav-item" onclick="navigateTo('admin')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>Admin Panel</span>
+      </button>
+      <button id="nav-sentiment" class="nav-item" onclick="navigateTo('sentiment')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+        <span>Sentiment</span>
+      </button>
+    </div>
+    <div class="nav-divider"></div>
+    <button class="nav-item" onclick="logout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      <span>Logout</span>
+    </button>
+    <div class="sidebar-user" onclick="openMyProfile()">
+      <div class="avatar" id="sidebar-avatar" style="background:linear-gradient(135deg,#e87cad,#f4a0c4)">MS</div>
+      <div class="user-info">
+        <div class="user-name" id="sidebar-name">Malini S</div>
+        <div class="user-handle" id="sidebar-handle">@maliniverse</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Pages -->
+  <main>
+
+    <!-- FEED -->
+    <div id="feed-page" class="page active main-feed">
+      <div class="feed-header">
+        <h1>🌸 DramaSphere</h1>
+        <div class="tab-group">
+          <button class="tab active" id="tab-foryou" onclick="switchFeedTab('foryou',this)">For You</button>
+          <button class="tab" id="tab-following" onclick="switchFeedTab('following',this)">Following</button>
+          <button class="tab" id="tab-kdrama" onclick="switchFeedTab('kdrama',this)">K-Drama</button>
+          <button class="tab" id="tab-cdrama" onclick="switchFeedTab('cdrama',this)">C-Drama</button>
+        </div>
+      </div>
+
+      <!-- Compose -->
+      <div class="compose-box">
+        <div class="avatar" id="compose-avatar" style="background:linear-gradient(135deg,#e87cad,#f4a0c4)">MS</div>
+        <div class="compose-input-wrap">
+          <textarea id="post-textarea" class="compose-textarea"
+            placeholder="Share your drama review... Use #HiddenLove #KDrama to tag!"
+            rows="3" maxlength="1000" oninput="updateCharCount();liveHashtagSuggest(this)"></textarea>
+          <div id="hashtag-suggestions" class="hashtag-dropdown hidden"></div>
+          <div class="compose-meta-row">
+            <input id="drama-title-input" class="meta-input" placeholder="Drama title (optional)">
+            <select id="drama-type-select" class="meta-select">
+              <option value="">Genre</option>
+              <option>K-Drama</option>
+              <option>C-Drama</option>
+              <option>J-Drama</option>
+              <option>Anime</option>
+              <option>Movie</option>
+              <option>Thai Drama</option>
+              <option>BL Drama</option>
+            </select>
+            <div class="star-rating-input" id="star-input">
+              <span onclick="setRating(1)" class="star-inp">★</span>
+              <span onclick="setRating(2)" class="star-inp">★</span>
+              <span onclick="setRating(3)" class="star-inp">★</span>
+              <span onclick="setRating(4)" class="star-inp">★</span>
+              <span onclick="setRating(5)" class="star-inp">★</span>
+            </div>
+          </div>
+          <div id="media-preview-box" style="display:none"></div>
+          <input type="file" id="media-file-input" accept="image/*,video/*" style="display:none" onchange="handleMediaSelect(this)">
+          <div class="compose-actions">
+            <div class="compose-tools">
+              <button class="icon-btn" title="Add Photo/Video" onclick="document.getElementById('media-file-input').click()">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </button>
+              <!-- Emoji Picker -->
+              <div class="emoji-picker-wrap">
+                <button class="icon-btn" title="Add Emoji" onclick="toggleEmojiPicker('main-emoji-picker')">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 13s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+                </button>
+                <div id="main-emoji-picker" class="emoji-picker"></div>
+              </div>
+              <button class="icon-btn" title="Spoiler warning" onclick="toggleSpoiler()" id="spoiler-btn">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+              </button>
+            </div>
+            <div style="display:flex;align-items:center;gap:10px">
+              <span id="char-count" style="font-size:0.78rem;color:var(--text-dim)">1000</span>
+              <span id="spoiler-tag" class="spoiler-badge hidden">⚠️ Spoiler</span>
+              <button class="btn btn-primary" onclick="createPost()">Post Review</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="posts-container">
+        <div class="empty-state"><div style="font-size:2rem;animation:pulse 1.5s ease infinite">🌸</div><p style="margin-top:12px">Loading reviews...</p></div>
+      </div>
+    </div>
+
+    <!-- EXPLORE -->
+    <div id="explore-page" class="page main-feed">
+      <div class="feed-header"><h1>Explore</h1></div>
+      <div style="padding:20px">
+        <div class="search-bar" style="margin-bottom:18px">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="explore-search" placeholder="Search dramas, users, hashtags..." oninput="handleExploreSearch(event)">
+        </div>
+        <div id="explore-search-results"></div>
+        <h3 class="section-title">Drama Reviewers to Follow</h3>
+        <div id="explore-users"></div>
+      </div>
+    </div>
+
+    <!-- TRENDING -->
+    <div id="trending-page" class="page main-feed">
+      <div class="feed-header"><h1>🔥 Trending Dramas</h1></div>
+      <div id="trending-hashtags" style="padding:16px 24px;display:flex;flex-wrap:wrap;gap:10px;border-bottom:1px solid var(--border)"></div>
+      <div id="trending-posts"></div>
+    </div>
+
+    <!-- NOTIFICATIONS -->
+    <div id="notifications-page" class="page main-feed">
+      <div class="feed-header" style="justify-content:space-between">
+        <h1>Notifications</h1>
+        <button class="btn btn-outline btn-sm" onclick="markAllReadAPI()">Mark all read</button>
+      </div>
+      <div id="notif-list"></div>
+    </div>
+
+    <!-- PROFILE -->
+    <div id="profile-page" class="page main-feed">
+      <div class="empty-state"><div>🌸</div><p>Loading profile...</p></div>
+    </div>
+
+    <!-- HASHTAG -->
+    <div id="hashtag-page" class="page main-feed">
+      <div class="feed-header" style="gap:12px">
+        <button class="icon-btn" onclick="navigateTo('feed')">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <div>
+          <div class="hashtag-page-title" id="hashtag-page-title">#Drama</div>
+          <div class="hashtag-page-count" id="hashtag-page-count"></div>
+        </div>
+      </div>
+      <div id="hashtag-posts"></div>
+    </div>
+
+    <!-- ADMIN -->
+    <div id="admin-page" class="page main-feed">
+      <div class="feed-header"><h1>🛡️ Admin Panel</h1></div>
+      <div style="padding:20px">
+        <div class="admin-tabs">
+          <button class="admin-tab active" onclick="switchAdminTab('users',this)">Users</button>
+          <button class="admin-tab" onclick="switchAdminTab('reports',this)">Reports</button>
+          <button class="admin-tab" onclick="switchAdminTab('posts',this)">All Posts</button>
+          <button class="admin-tab" onclick="switchAdminTab('fake',this)">Fake Reviews</button>
+        </div>
+        <div id="admin-content"></div>
+      </div>
+    </div>
+
+    <!-- SENTIMENT -->
+    <div id="sentiment-page" class="page main-feed">
+      <div class="feed-header"><h1>📊 Sentiment Dashboard</h1></div>
+      <div id="sentiment-content" style="padding:20px"></div>
+    </div>
+
+  </main>
+
+  <!-- Right Panel -->
+  <aside class="right-panel">
+    <div class="search-bar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" placeholder="Search..." oninput="handleSideSearch(event)">
+    </div>
+    <div id="side-search-results" class="hidden panel-card" style="padding:12px"></div>
+
+    <div class="panel-card">
+      <div class="panel-title">🔥 Trending Now</div>
+      <div id="trending-panel"></div>
+    </div>
+
+    <div class="panel-card">
+      <div class="panel-title">🌸 Who to Follow</div>
+      <div id="suggested-users"></div>
+    </div>
+
+    <div class="panel-card" style="background:linear-gradient(135deg,rgba(232,124,173,0.1),rgba(244,160,196,0.08));border-color:rgba(232,124,173,0.3)">
+      <div class="panel-title">✨ DramaSphere</div>
+      <p style="font-size:0.8rem;color:var(--text-muted);line-height:1.7">
+        The ultimate community for K/C/J/BL Drama lovers.<br>
+        Share reviews, discover hidden gems, connect with fellow drama addicts! 🎭
+      </p>
+    </div>
+
+    <p style="font-size:0.72rem;color:var(--text-dim);line-height:1.8">
+      DramaSphere &copy; 2024 &middot; Made with 🌸 by Malini S
+    </p>
+  </aside>
+
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script src="js/sakura.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
